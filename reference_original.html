@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172720">
+  <meta name="description" content="夜雀食堂點餐與知識檢索的暫時實驗頁。">
+  <title>夜雀食堂｜點餐實驗室</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #20342b;
+      --muted: #78857a;
+      --paper: #fffdf7;
+      --canvas: #f3f0e5;
+      --line: #e7e1d1;
+      --green: #2e684d;
+      --green-dark: #1d4935;
+      --orange: #e7924f;
+      --serif: Georgia, "Noto Serif TC", "Songti TC", serif;
+      --sans: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); font-family: var(--sans); }
+    button, input, select { font: inherit; }
+    .topbar { height: 66px; padding: 0 max(22px, calc((100% - 1120px) / 2)); display: flex; align-items: center; justify-content: space-between; background: #172720; color: #fffdf7; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+    .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid #6f957b; border-radius: 50%; color: #f3ba78; font-family: var(--serif); font-size: 18px; }
+    .lab-label { padding: 6px 10px; border: 1px solid #526458; border-radius: 30px; color: #d3ddcf; font-size: 10px; letter-spacing: .08em; }
+    main { width: min(1120px, calc(100% - 36px)); margin: 0 auto; padding: 35px 0 52px; }
+    .hero { position: relative; overflow: hidden; min-height: 196px; padding: 34px clamp(22px, 5vw, 52px); display: flex; align-items: center; border-radius: 15px; background: #294d3a; color: #fff9e9; }
+    .hero:after { content: "夜"; position: absolute; right: 7%; top: -50px; color: rgba(245, 196, 128, .12); font-family: var(--serif); font-size: 250px; line-height: 1; pointer-events: none; }
+    .hero-copy { position: relative; z-index: 1; max-width: 610px; }
+    .eyebrow { margin: 0 0 9px; color: #edbd7b; font-size: 10px; font-weight: 700; letter-spacing: .17em; }
+    h1 { margin: 0; font-family: var(--serif); font-size: clamp(29px, 5vw, 45px); font-weight: 500; letter-spacing: .04em; }
+    .hero p:last-child { margin: 11px 0 0; color: #d8e0d4; font-size: 12px; line-height: 1.8; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(340px, .95fr); gap: 18px; margin-top: 18px; align-items: start; }
+    .panel { border: 1px solid var(--line); border-radius: 13px; background: var(--paper); box-shadow: 0 8px 26px rgba(49, 56, 35, .045); }
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 19px 20px 14px; border-bottom: 1px solid #efecdf; }
+    .panel-head h2 { margin: 0; font-family: var(--serif); font-size: 18px; font-weight: 600; }
+    .panel-head p { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .status { padding: 6px 9px; border-radius: 30px; background: #edf4ec; color: var(--green); font-size: 10px; white-space: nowrap; }
+    .menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 15px 20px 5px; }
+    .menu-item { min-height: 67px; padding: 10px; display: flex; align-items: center; justify-content: space-between; gap: 7px; border: 1px solid #eeeadd; border-radius: 9px; background: #fffefa; }
+    .menu-name { display: block; font-size: 11px; line-height: 1.5; }
+    .menu-price { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .dietary-choice { display: grid; gap: 3px; margin-top: 6px; color: #78857a; font-size: 9px; }
+    .dietary-choice select { max-width: 125px; min-height: 27px; padding: 0 6px; border: 1px solid #e4e6d9; border-radius: 6px; background: white; color: var(--ink); font-size: 9px; }
+    .stepper { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; }
+    .stepper button { width: 26px; height: 26px; border: 1px solid #dfe5d8; border-radius: 7px; background: #fff; color: var(--green); cursor: pointer; }
+    .stepper button:hover { background: #eff5ed; }
+    .qty { min-width: 14px; font-size: 11px; text-align: center; }
+    .order-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 13px 20px 0; }
+    .field { display: grid; gap: 5px; color: #68756b; font-size: 10px; }
+    .field input, .field select { width: 100%; min-height: 35px; padding: 0 9px; border: 1px solid #e4e6d9; border-radius: 7px; background: white; color: var(--ink); font-size: 11px; }
+    .field[hidden] { display: none; }
+    .totals { margin: 14px 20px 0; padding: 13px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; border-radius: 9px; background: #f3f4ea; }
+    .total-label { display: block; margin-bottom: 4px; color: #7b8778; font-size: 9px; }
+    .total-value { font-size: 13px; font-weight: 700; }
+    .total-value.pay { color: var(--green-dark); font-size: 17px; }
+    .fine-print { margin: 10px 20px 17px; color: #8a9286; font-size: 9px; line-height: 1.7; }
+    .chat-panel { min-height: 524px; display: flex; flex-direction: column; overflow: hidden; }
+    .suggestions { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 17px 0; }
+    .suggestion { padding: 6px 9px; border: 1px solid #e7e3d6; border-radius: 30px; background: #fffefa; color: #687568; font-size: 9px; cursor: pointer; }
+    .suggestion:hover { border-color: #9db59e; color: var(--green); }
+    .messages { min-height: 280px; max-height: 410px; padding: 17px; display: flex; flex: 1; flex-direction: column; gap: 14px; overflow-y: auto; }
+    .message { display: flex; gap: 8px; align-items: flex-start; }
+    .message.user { justify-content: flex-end; }
+    .avatar { width: 25px; height: 25px; flex: 0 0 25px; display: grid; place-items: center; border-radius: 8px; background: #eaf0e5; color: var(--green); font-size: 11px; }
+    .message.user .avatar { display: none; }
+    .message-content { max-width: 89%; }
+    .message.user .message-content { display: flex; flex-direction: column; align-items: flex-end; }
+    .message-label { margin: 0 0 4px; color: #899184; font-size: 9px; }
+    .bubble { padding: 10px 12px; border: 1px solid #eeebdf; border-radius: 3px 12px 12px; background: #faf9f2; font-size: 11px; line-height: 1.8; white-space: pre-line; overflow-wrap: anywhere; }
+    .message.user .bubble { border-color: #d6e5d7; border-radius: 12px 3px 12px 12px; background: #edf4ec; text-align: left; }
+    .evidence { margin-top: 7px; padding: 10px; border: 1px solid #e7e5d9; border-radius: 9px; background: white; }
+    .evidence-title { margin: 0 0 7px; color: #62705f; font-size: 9px; font-weight: 700; }
+    .hit { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid #f0eee6; font-size: 9px; line-height: 1.6; }
+    .hit-score { flex: 0 0 auto; color: var(--green); font-variant-numeric: tabular-nums; }
+    details { margin-top: 7px; color: #788274; font-size: 9px; }
+    details summary { cursor: pointer; }
+    .prompt-text { margin: 7px 0 0; padding: 8px; border-radius: 6px; background: #f5f4ed; color: #5e695d; font-size: 9px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .composer-wrap { padding: 12px 16px 15px; border-top: 1px solid #efecdf; }
+    .composer { display: flex; gap: 7px; }
+    .composer input { min-width: 0; height: 39px; flex: 1; padding: 0 12px; border: 1px solid #e4e3d8; border-radius: 8px; outline: none; font-size: 11px; }
+    .composer input:focus { border-color: #82a78d; box-shadow: 0 0 0 3px #edf4ec; }
+    .composer button { width: 41px; border: 0; border-radius: 8px; background: var(--green); color: white; cursor: pointer; font-size: 17px; }
+    .composer button:hover { background: var(--green-dark); }
+    .composer-hint { margin: 7px 2px 0; color: #95998b; font-size: 9px; }
+    .rag-note { margin-top: 18px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,253,247,.7); }
+    .rag-note h2 { margin: 0 0 7px; font-family: var(--serif); font-size: 15px; }
+    .rag-note p { max-width: 850px; margin: 0; color: #788174; font-size: 10px; line-height: 1.8; }
+    footer { padding: 17px 0 0; color: #899083; font-size: 9px; text-align: center; }
+    @media (max-width: 760px) {
+      .layout { grid-template-columns: 1fr; }
+      .chat-panel { min-height: 490px; }
+      .hero { min-height: 175px; }
+      .hero:after { right: -2%; font-size: 190px; }
+    }
+    @media (max-width: 430px) {
+      main { width: min(100% - 22px, 1120px); padding-top: 17px; }
+      .topbar { height: 58px; padding: 0 14px; }
+      .brand-sub { display: none; }
+      .menu-grid { padding-right: 12px; padding-left: 12px; }
+      .menu-item { padding: 8px; }
+      .totals { margin-right: 12px; margin-left: 12px; }
+      .order-controls { padding-right: 12px; padding-left: 12px; }
+      .fine-print { margin-right: 12px; margin-left: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">雀</span><span>夜雀食堂 <span class="brand-sub">／ 河童科技製造</span></span></div>
+    <span class="lab-label">TEMPORARY · EXPERIMENT</span>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">NIGHT SPARROW · ORDERING LAB</p>
+        <h1>今晚，想吃點什麼？</h1>
+        <p>挑幾道喜歡的料理，或直接問小幫手。試試看檢索如何找到食堂資料，再整理成回答。</p>
+      </div>
+    </section>
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="menu-title">
+        <div class="panel-head">
+          <div><h2 id="menu-title">今晚的菜單</h2><p>選擇品項，價格會即時更新</p></div>
+          <span class="status" id="promo-status">優惠時段 00:00–03:00</span>
+        </div>
+        <div class="menu-grid" id="menu-list"></div>
+        <div class="order-controls">
+          <label class="field">點餐時間<input id="order-time" type="time"></label>
+          <label class="field">取餐方式<select id="delivery-choice"><option value="no">內用／自取</option><option value="yes">外送</option></select></label>
+          <label class="field" id="distance-field" hidden>外送距離（公里）<input id="distance" type="number" min="0" step="0.1" placeholder="例如 5"></label>
+        </div>
+        <div class="totals" aria-live="polite">
+          <div><span class="total-label">餐點小計</span><strong class="total-value" id="subtotal">$0</strong></div>
+          <div><span class="total-label">優惠／外送費</span><strong class="total-value" id="adjustment">$0</strong></div>
+          <div><span class="total-label">應付金額</span><strong class="total-value pay" id="total">$0</strong></div>
+        </div>
+        <p class="fine-print" id="order-note">凌晨 00:00–03:00 點餐且含雀酒，餐點與外送費合計享 9 折（飲品不折）。外送限 20 公里內；餐點原價 $500 以下（含）加收 $30，超過免外送費。</p>
+      </section>
+
+      <section class="panel chat-panel" aria-label="RAG 知識問答">
+        <div class="panel-head">
+          <div><h2>食堂小幫手</h2><p>問菜單、優惠、外送或食堂資訊</p></div>
+          <span class="status">本機檢索</span>
+        </div>
+        <div class="suggestions" aria-label="試試這些問題">
+          <button class="suggestion" type="button">20 個團子多少錢？</button>
+          <button class="suggestion" type="button">凌晨 1 點拉麵加雀酒多少？</button>
+          <button class="suggestion" type="button">外送到 15 公里可以嗎？</button>
+          <button class="suggestion" type="button">有素食或過敏原資訊嗎？</button>
+        </div>
+        <div class="messages" id="messages" aria-live="polite" aria-relevant="additions">
+          <article class="message">
+            <span class="avatar" aria-hidden="true">雀</span>
+            <div class="message-content"><p class="message-label">食堂小幫手</p><div class="bubble">歡迎來到夜雀食堂！可以問我菜色價格、優惠和外送規則。我也會把本次檢索到的資料與分數列在回答下方。</div></div>
+          </article>
+        </div>
+        <div class="composer-wrap">
+          <form class="composer" id="question-form">
+            <input id="question" type="text" maxlength="180" placeholder="輸入問題，例如：20 個團子多少錢？" aria-label="輸入問題" required>
+            <button type="submit" aria-label="送出問題">➜</button>
+          </form>
+          <p class="composer-hint">本實驗版以檢索與本機規則整理答案，沒有連接生成式 AI。</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="rag-note">
+      <h2>這是一個 RAG 實驗</h2>
+      <p>RAG（Retrieval-Augmented Generation，檢索增強生成）會先從知識庫找出與問題相關的資料，再以找到的內容作為回答依據。本頁用字元 n-gram TF-IDF 向量與餘弦相似度進行檢索，顯示 Top-3 命中資料及分數；提示詞供檢視，回答則由本頁的本機規則整理，並未呼叫外部生成模型。</p>
+    </section>
+    <footer>暫時性實驗頁 · 資料未涵蓋之店家資訊請向夜雀食堂確認</footer>
+  </main>
+  <script>
+    "use strict";
+    const menuItems = [
+      { id: "eel", name: "烤八目鰻", aliases: ["烤八目鰻", "八目鰻"], price: 60, type: "food", unit: "串" },
+      { id: "rice", name: "飯糰", aliases: ["飯糰"], price: 30, type: "food", unit: "個" },
+      { id: "ramen", name: "豚骨拉麵", aliases: ["豚骨拉麵", "拉麵"], price: 80, type: "food", unit: "碗" },
+      { id: "cake", name: "無意識蛋糕慕斯", aliases: ["無意識蛋糕慕斯", "蛋糕慕斯"], price: 160, type: "food", unit: "份" },
+      { id: "dango", name: "永源亭特製團子（10 個）", aliases: ["永源亭特製團子", "特製團子", "團子"], price: 80, type: "food", unit: "份" },
+      { id: "wellington", name: "威靈頓牛排（今日特餐）", aliases: ["威靈頓牛排"], price: 520, type: "food", unit: "份" },
+      { id: "sake", name: "雀酒", aliases: ["雀酒"], price: 60, type: "drink", unit: "杯", sake: true },
+      { id: "fourteen", name: "十四夜（今日特調酒）", aliases: ["十四夜"], price: 800, type: "drink", unit: "碗" }
+    ];
+    const quantities = Object.fromEntries(menuItems.map((item) => [item.id, 0]));
+    let riceIsVegan = false;
+    const knowledge = [
+      { id: "D1", text: "本食堂可提供外送服務，範圍為本食堂 20 公里內。", keywords: ["外送", "外送範圍", "配送", "幾公里", "20公里"] },
+      { id: "D2", text: "本餐廳黑名單：幽幽子小姐，原因：多次襲擊老闆娘未遂。", keywords: ["黑名單", "幽幽子", "拒絕服務"] },
+      { id: "D3", text: "本餐廳招牌：烤八目鰻，售價一串 60 元。", keywords: ["招牌", "烤八目鰻", "八目鰻", "60元"] },
+      { id: "D4", text: "每日 0 點至 3 點，主餐搭配雀酒可享 9 折；外送時主餐與外送費合計享 9 折，飲品不折。", keywords: ["優惠", "折扣", "9折", "九折", "雀酒", "凌晨", "優惠時段", "外送費折扣"] },
+      { id: "D5", text: "今日特調酒：十四夜，800 元一碗。", keywords: ["十四夜", "特調酒", "今日特調", "800元"] },
+      { id: "D6", text: "今日特餐：威靈頓牛排 520 元。", keywords: ["今日特餐", "威靈頓牛排", "520元"] },
+      { id: "D7", text: "菜單：雀酒 60 元／杯；飯糰 30 元；豚骨拉麵 80 元；無意識蛋糕慕斯 160 元；永源亭特製團子 80 元／每 10 個。", keywords: ["菜單", "價錢", "價格", "雀酒", "飯糰", "豚骨拉麵", "拉麵", "蛋糕慕斯", "團子", "每10個", "每十個"] },
+      { id: "D8", text: "外送費用：餐點金額 500 元以內（含 500 元）加收 30 元；超過 500 元免外送費。", keywords: ["外送費", "運費", "免運", "500元", "配送費"] },
+      { id: "D9", text: "夜雀食堂營業時間為每日晚上 6 點至凌晨 6 點。", keywords: ["營業時間", "幾點營業", "打烊", "公休", "晚上六點", "凌晨六點"] },
+      { id: "D10", text: "夜雀食堂可使用信用卡或現金付款。", keywords: ["付款", "支付方式", "現金", "信用卡", "刷卡"] },
+      { id: "D11", text: "飯糰可製成素食；如需製成純素，請點餐時另行告知。永源亭特製團子為純素。", keywords: ["素食", "純素", "全素", "蛋奶素", "吃素", "飯糰", "團子"] },
+      { id: "D12", text: "食材與過敏原資訊依食材本身及市售產品標示。已知無意識蛋糕慕斯含黃油（奶類）、牛奶、洋蔥及蜂蜜；永源亭特製團子含大米，淋醬為蜂蜜與醬油。醬油可能含大豆及小麥，請以實際產品標示為準。若有食物過敏，點餐前請向店家確認完整成分、品牌標示及交叉接觸情況。", keywords: ["過敏", "過敏原", "成分", "食材", "黃油", "奶類", "牛奶", "洋蔥", "蜂蜜", "大米", "米", "醬油", "大豆", "小麥", "麩質", "乳製品", "交叉接觸"] },
+      { id: "D14", text: "老闆娘不可食用，請勿聽信幽幽子小姐的胡言亂語。", keywords: ["老闆娘", "老闆娘可以吃嗎", "可以吃老闆娘嗎", "幽幽子", "食用"] },
+      { id: "D15", text: "店內說法是：聽見歌聲後若出現視力異常弱化，可食用八目鰻解決。此為食堂情境設定，並非經證實的醫療建議；突發或持續視力變化應儘速尋求專業醫療協助，勿以食物取代診療。", keywords: ["歌聲", "唱歌", "視力", "視力變差", "視力異常", "眼睛", "看不清楚", "八目鰻"] },
+      { id: "D16", text: "老闆娘喜歡唱歌；若她心情好可以點歌，但請勿在她忙碌時打擾。", keywords: ["老闆娘", "唱歌", "歌聲", "點歌", "心情", "忙碌", "打擾"] }
+    ];
+
+    const $ = (selector) => document.querySelector(selector);
+    const menuList = $("#menu-list");
+    const timeInput = $("#order-time");
+    const deliveryChoice = $("#delivery-choice");
+    const distanceField = $("#distance-field");
+    const distanceInput = $("#distance");
+    const messages = $("#messages");
+    const now = new Date();
+    timeInput.value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+    function renderMenu() {
+      menuList.replaceChildren();
+      menuItems.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "menu-item";
+        const info = document.createElement("div");
+        const name = document.createElement("span");
+        name.className = "menu-name";
+        name.textContent = item.name;
+        const price = document.createElement("span");
+        price.className = "menu-price";
+        price.textContent = `$${item.price}／${item.unit}`;
+        info.append(name, price);
+        if (item.id === "rice") {
+          const dietaryLabel = document.createElement("label");
+          dietaryLabel.className = "dietary-choice";
+          dietaryLabel.textContent = "飯糰製作方式";
+          const dietarySelect = document.createElement("select");
+          dietarySelect.setAttribute("aria-label", "飯糰是否製成純素");
+          dietarySelect.innerHTML = '<option value="vegetarian">素食</option><option value="vegan">純素（請另行告知）</option>';
+          dietarySelect.value = riceIsVegan ? "vegan" : "vegetarian";
+          dietarySelect.addEventListener("change", () => { riceIsVegan = dietarySelect.value === "vegan"; });
+          dietaryLabel.append(dietarySelect);
+          info.append(dietaryLabel);
+        }
+        const stepper = document.createElement("div");
+        stepper.className = "stepper";
+        const minus = document.createElement("button");
+        minus.type = "button";
+        minus.textContent = "−";
+        minus.setAttribute("aria-label", `減少${item.name}`);
+        const amount = document.createElement("span");
+        amount.className = "qty";
+        amount.textContent = quantities[item.id];
+        const plus = document.createElement("button");
+        plus.type = "button";
+        plus.textContent = "+";
+        plus.setAttribute("aria-label", `增加${item.name}`);
+        minus.addEventListener("click", () => { quantities[item.id] = Math.max(0, quantities[item.id] - 1); renderMenu(); updateTotals(); });
+        plus.addEventListener("click", () => { quantities[item.id] += 1; renderMenu(); updateTotals(); });
+        stepper.append(minus, amount, plus);
+        row.append(info, stepper);
+        menuList.append(row);
+      });
+    }
+
+    function updateTotals() {
+      const subtotal = menuItems.reduce((sum, item) => sum + item.price * quantities[item.id], 0);
+      const foodSubtotal = menuItems.filter((item) => item.type === "food")
+        .reduce((sum, item) => sum + item.price * quantities[item.id], 0);
+      const hour = Number((timeInput.value || "12:00").split(":")[0]);
+      const sakeCount = menuItems.filter((item) => item.sake).reduce((sum, item) => sum + quantities[item.id], 0);
+      const promoActive = hour < 3 && sakeCount > 0;
+      const wantsDelivery = deliveryChoice.value === "yes";
+      distanceField.hidden = !wantsDelivery;
+      let fee = 0;
+      let deliveryMessage = "";
+      if (wantsDelivery) {
+        const distance = Number(distanceInput.value);
+        if (distanceInput.value === "") deliveryMessage = "請輸入距離";
+        else if (!Number.isFinite(distance) || distance < 0 || distance > 20) deliveryMessage = "距離超出 20 公里，暫不在外送範圍內";
+        else {
+          fee = subtotal <= 500 ? 30 : 0;
+          deliveryMessage = `可外送 · 外送費 $${fee}`;
+        }
+      }
+      const discount = promoActive ? Math.round((foodSubtotal + fee) * 0.1) : 0;
+      const adjustment = -discount + fee;
+      $("#subtotal").textContent = `$${subtotal}`;
+      $("#adjustment").textContent = adjustment > 0 ? `+$${adjustment}` : adjustment < 0 ? `-$${Math.abs(adjustment)}` : "$0";
+      $("#total").textContent = `$${subtotal + fee - discount}`;
+      $("#promo-status").textContent = promoActive ? "雀酒搭餐 9 折已套用" : "優惠時段 00:00–03:00";
+      $("#promo-status").style.background = promoActive ? "#e8f2e7" : "";
+      $("#promo-status").style.color = promoActive ? "#2e684d" : "";
+      const note = $("#order-note");
+      note.textContent = deliveryMessage
+        ? `凌晨 00:00–03:00 點餐且含雀酒，餐點加外送費合計享 9 折（飲品不折）。${deliveryMessage}。外送費門檻以餐點原價判斷。`
+        : "凌晨 00:00–03:00 點餐且含雀酒，餐點加外送費合計享 9 折（飲品不折）。外送限 20 公里內；餐點原價 $500 以下（含）加收 $30，超過免外送費。";
+    }
+
+    function normalize(text) {
+      return text.normalize("NFKC").toLocaleLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+    }
+    function ngrams(text) {
+      const chars = Array.from(normalize(text));
+      const terms = [];
+      for (let size = 2; size <= 3; size += 1) {
+        for (let i = 0; i <= chars.length - size; i += 1) terms.push(chars.slice(i, i + size).join(""));
+      }
+      return terms;
+    }
+    function counts(text) {
+      const result = new Map();
+      ngrams(text).forEach((term) => result.set(term, (result.get(term) || 0) + 1));
+      return result;
+    }
+    const docTerms = knowledge.map((doc) => counts(`${doc.text} ${doc.keywords.join(" ")}`));
+    const df = new Map();
+    docTerms.forEach((terms) => terms.forEach((_n, term) => df.set(term, (df.get(term) || 0) + 1)));
+    const idf = new Map([...df].map(([term, freq]) => [term, Math.log((knowledge.length + 1) / (freq + 1)) + 1]));
+    function vector(terms) {
+      return new Map([...terms].filter(([term]) => idf.has(term)).map(([term, count]) => [term, (1 + Math.log(count)) * idf.get(term)]));
+    }
+    const docVectors = docTerms.map(vector);
+    function cosine(a, b) {
+      let dot = 0; let a2 = 0; let b2 = 0;
+      a.forEach((value, term) => { a2 += value * value; dot += value * (b.get(term) || 0); });
+      b.forEach((value) => { b2 += value * value; });
+      return a2 && b2 ? dot / (Math.sqrt(a2) * Math.sqrt(b2)) : 0;
+    }
+    function retrieve(question) {
+      const q = vector(counts(question));
+      return knowledge.map((item, index) => ({ item, score: cosine(q, docVectors[index]) }))
+        .filter((hit) => hit.score >= 0.14)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3);
+    }
+    function money(value) { return `$${value.toLocaleString("zh-TW")}`; }
+    function answerQuestion(question, hits) {
+      const text = normalize(question);
+      const distanceMatch = question.match(/(\d+(?:\.\d+)?)\s*(?:公里|千米|km)/i);
+      const distance = distanceMatch ? Number(distanceMatch[1]) : null;
+      const isDelivery = /外送|配送/.test(text);
+      if (/視力|眼睛|看不清楚/.test(text) && /歌聲|唱歌|八目鰻/.test(text)) {
+        return "店內情境資料提到可食用八目鰻，但這不是經證實的醫療建議，食物不能取代診療。若視力突然或持續變差，請儘速尋求專業醫療協助。";
+      }
+      if (/點歌|唱歌|心情|忙碌/.test(text)) {
+        return "老闆娘喜歡唱歌；若她心情好可以點歌，但請勿在她忙碌時打擾。";
+      }
+      if (/老闆娘/.test(text) && /吃|食用/.test(text)) {
+        return "老闆娘不可食用，請勿聽信幽幽子小姐的胡言亂語。";
+      }
+      const isDietQuestion = /素食|純素|全素|蛋奶素|吃素/.test(text)
+        && /嗎|可以|是否|資訊|有哪些|能否/.test(text)
+        && !/多少|價格|幾元|幾塊/.test(text);
+      if (isDietQuestion) {
+        let response;
+        if (/飯糰/.test(text) && /純素|全素/.test(text)) response = "飯糰可以製成純素，請在點餐時另行告知；也可在菜單選擇「純素」。";
+        else if (/飯糰/.test(text)) response = "飯糰可製成素食；若需要純素版本，請在點餐時另行告知，也可在菜單選擇「純素」。";
+        else if (/團子/.test(text)) response = "永源亭特製團子為純素。";
+        else response = "飯糰可製成素食（純素需另行告知），永源亭特製團子為純素。其他餐點的素食／純素資訊未提供，請先向店家確認。";
+        if (/過敏|過敏原/.test(text)) {
+          const allergyInfo = knowledge.find((item) => item.id === "D12");
+          if (allergyInfo) response += `\n\n${allergyInfo.text}`;
+        }
+        return response;
+      }
+      const order = menuItems.map((item) => {
+        const aliases = [...item.aliases].sort((a, b) => b.length - a.length);
+        const alias = aliases.find((candidate) => text.includes(normalize(candidate)));
+        if (!alias) return null;
+        const at = text.indexOf(normalize(alias));
+        const prefix = text.slice(Math.max(0, at - 8), at);
+        const qtyMatch = prefix.match(/(\d+)\s*(個|顆|份|串|杯|碗)?$/);
+        let qty = qtyMatch ? Number(qtyMatch[1]) : 1;
+        if (item.id === "dango" && qtyMatch && ["個", "顆"].includes(qtyMatch[2])) qty = Math.ceil(qty / 10);
+        return { item, qty };
+      }).filter(Boolean);
+      if (order.length) {
+        const subtotal = order.reduce((sum, entry) => sum + entry.item.price * entry.qty, 0);
+        const foodSubtotal = order.filter((entry) => entry.item.type === "food")
+          .reduce((sum, entry) => sum + entry.item.price * entry.qty, 0);
+        const hasSake = order.some((entry) => entry.item.sake && entry.qty > 0);
+        const hourMatch = text.match(/(?:凌晨|早上|上午|下午|晚上)?(\d{1,2})點/);
+        const hour = hourMatch ? Number(hourMatch[1]) : null;
+        const promoActive = hour !== null && hour < 3 && hasSake;
+        if (isDelivery && distance !== null && distance > 20) {
+          return `${distance} 公里超出本食堂 20 公里外送範圍，暫不提供外送。`;
+        }
+        const deliveryEligible = isDelivery && distance !== null && distance <= 20;
+        const fee = deliveryEligible && subtotal <= 500 ? 30 : 0;
+        const discount = promoActive ? Math.round((foodSubtotal + fee) * .1) : 0;
+        const details = order.map(({ item, qty }) => `${item.name} × ${qty}${item.id === "dango" ? " 份（每份 10 個）" : item.id === "rice" ? (riceIsVegan ? "（純素，已選）" : "（素食；純素請另行告知）") : ""}`).join("、");
+        const response = `${details}，餐點原價小計 ${money(subtotal)}${deliveryEligible ? `，外送費 ${money(fee)}` : ""}${promoActive ? `，餐點${deliveryEligible ? "與外送費合計" : ""}優惠折 ${money(discount)}（飲品不折）` : ""}，應付 ${money(subtotal + fee - discount)}。`;
+        if (isDelivery && distance === null) return `${response}外送限 20 公里內；餐點原價 $500（含）以下加收 $30，超過免外送費。請提供距離確認是否可外送。`;
+        return isDelivery && deliveryEligible ? `${distance} 公里在外送範圍內。${response}` : response;
+      }
+      if (isDelivery && distance !== null) {
+        return distance <= 20 ? `${distance} 公里在本食堂 20 公里外送範圍內。外送費依餐點原價計算：$500（含）以下加收 $30，超過 $500 免外送費。`
+          : `${distance} 公里超出本食堂 20 公里外送範圍，暫不提供外送。`;
+      }
+      if (!hits.length) return "目前知識庫找不到足夠相關的資料，為避免提供錯誤資訊，這題先不猜測答案。";
+      const facts = hits.map((hit) => hit.item.text);
+      if (/素食|純素|全素|蛋奶素|吃素/.test(text)) {
+        if (/飯糰/.test(text) && /純素|全素/.test(text)) return "飯糰可以製成純素，請在點餐時另行告知；也可在菜單選擇「純素」。";
+        if (/飯糰/.test(text)) return "飯糰可製成素食；若需要純素版本，請在點餐時另行告知，也可在菜單選擇「純素」。";
+        if (/團子/.test(text)) return "永源亭特製團子為純素。";
+        return "飯糰可製成素食（純素需另行告知），永源亭特製團子為純素。其他餐點的素食／純素資訊未提供，請先向店家確認。";
+      }
+      if (/過敏|過敏原|花生|麩質|乳製品|蛋類|海鮮|成分|食材/.test(text)) return facts.find((fact) => fact.includes("過敏原")) || facts.join("\n");
+      if (/營業|打烊|公休/.test(text)) return facts.find((fact) => fact.includes("營業時間")) || facts.join("\n");
+      if (/付款|支付|信用卡|現金|刷卡/.test(text)) return facts.find((fact) => fact.includes("付款")) || facts.join("\n");
+      if (/折扣|優惠|幾折|雀酒搭/.test(text)) return facts.find((fact) => fact.includes("9 折")) || facts.join("\n");
+      return facts.join("\n");
+    }
+    function appendMessage(label, text, isUser, hits, question) {
+      const article = document.createElement("article");
+      article.className = `message${isUser ? " user" : ""}`;
+      if (!isUser) {
+        const avatar = document.createElement("span");
+        avatar.className = "avatar";
+        avatar.textContent = "雀";
+        article.append(avatar);
+      }
+      const content = document.createElement("div");
+      content.className = "message-content";
+      const name = document.createElement("p");
+      name.className = "message-label";
+      name.textContent = label;
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+      content.append(name, bubble);
+      if (!isUser) {
+        const evidence = document.createElement("div");
+        evidence.className = "evidence";
+        const title = document.createElement("p");
+        title.className = "evidence-title";
+        title.textContent = hits.length ? "本次檢索依據" : "本次檢索依據：未達門檻";
+        evidence.append(title);
+        hits.forEach(({ item, score }) => {
+          const hit = document.createElement("div");
+          hit.className = "hit";
+          const fact = document.createElement("span");
+          fact.textContent = `${item.id} · ${item.text}`;
+          const scoreLabel = document.createElement("span");
+          scoreLabel.className = "hit-score";
+          scoreLabel.textContent = `${(score * 100).toFixed(1)}%`;
+          hit.append(fact, scoreLabel);
+          evidence.append(hit);
+        });
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = "查看組好的提示詞";
+        const prompt = document.createElement("p");
+        prompt.className = "prompt-text";
+        prompt.textContent = `你是夜雀食堂小幫手。只根據以下檢索資料回答；若資料不足，清楚說明未提供，勿自行推測。\n\n檢索資料：\n${hits.map(({ item }) => `[${item.id}] ${item.text}`).join("\n") || "（無命中資料）"}\n\n使用者問題：${question}`;
+        details.append(summary, prompt);
+        evidence.append(details);
+        content.append(evidence);
+      }
+      article.append(content);
+      messages.append(article);
+      messages.scrollTop = messages.scrollHeight;
+    }
+    function submitQuestion(question) {
+      const clean = question.trim();
+      if (!clean) return;
+      appendMessage("你", clean, true, [], "");
+      const hits = retrieve(clean);
+      appendMessage("食堂小幫手", answerQuestion(clean, hits), false, hits, clean);
+    }
+
+    $("#question-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const field = $("#question");
+      submitQuestion(field.value);
+      field.value = "";
+      field.focus();
+    });
+    document.querySelectorAll(".suggestion").forEach((button) => {
+      button.addEventListener("click", () => submitQuestion(button.textContent));
+    });
+    timeInput.addEventListener("input", updateTotals);
+    deliveryChoice.addEventListener("change", updateTotals);
+    distanceInput.addEventListener("input", updateTotals);
+    renderMenu();
+    updateTotals();
+  </script>
+</body>
+</html>
