@@ -1,23 +1,38 @@
-# 夜雀食堂 LINE 官方帳號機器人
+# LINE 雙向人工聊天系統（作業展示版）
 
-這是一個用 LINE Messaging API 在 LINE 聊天室裡提供菜單、FAQ、購物車與自取預訂紀錄的實驗版。根據使用者提供的「夜雀食堂｜點餐實驗室」HTML 整理；原版附於 `reference_original.html`。
+透過 LINE 官方帳號接收一般 LINE 使用者訊息，然後用自製網頁手動回覆。非自動回覆機器人。完全使用 Flask + SQLite + LINE Messaging API。
 
-## GitHub + Render 部署
+## GitHub / Render
 
-1. 將 `app.py`、`knowledge.py`、`requirements.txt`、`.gitignore` 上傳到同一個 GitHub Repository 根目錄。
-2. Render Web Service 的 Build Command：`pip install -r requirements.txt`；Start Command：`gunicorn app:app`。
-3. Render → Environment 設定 `LINE_CHANNEL_SECRET`、`LINE_CHANNEL_ACCESS_TOKEN`（不要加入 GitHub）。
-4. 若原有服務已連接 GitHub，推送新 Commit 後執行 Deploy latest commit。
-5. LINE Developers → Messaging API → Webhook URL：`https://你的-render-網址/webhook`，啟用 Webhook，按 Verify。
-6. LINE Official Account Manager 關閉自動回覆或其他會造成重複訊息的功能，使用私人 LINE 加好友測試。
-7. 傳「開始」、「菜單」、「點餐」、「購物車」、「送出預訂」或直接問「營業時間」。
+將 `app.py`, `templates/` 資料夾, `requirements.txt`, `.gitignore` 上傳到 GitHub repository 根目錄（可與舊版檔案共存，但需以此 app.py 取代原程式）。
 
-## 重要限制
+Render Web Service:
+- Build Command: `pip install -r requirements.txt`
+- Start Command: `gunicorn --workers 1 app:app`
+- Environment Variables:
+  - `LINE_CHANNEL_SECRET`：LINE Developers > Basic settings 的 Channel secret
+  - `LINE_CHANNEL_ACCESS_TOKEN`：Messaging API 的 Channel access token
+  - `ADMIN_PASSWORD`：自己設定的長密碼，切勿放到程式碼內
+  - `FLASK_SECRET_KEY`：自己產生的長隨機字串，切勿放到程式碼內
+  - 選用 `DB_PATH`：SQLite 路徑，預設 `/tmp/line_chat.sqlite3`
 
-- 原生 LINE 聊天，不必另外開網站；下一版可製作 Rich Menu 或 LIFF 較複雜的點餐表單。
-- 目前 **僅支援一對一聊天中的文字與按鈕**，沒有外送距離驗證、線上付款、店員後台或真實訂單成立確認。
-- 訂單寫入 SQLite；**Render 免費服務的本機磁碟是暫存的**，重部署或休眠後資料可能消失，不能用於正式接單。正式營運請改用持久化 PostgreSQL 並建置店家通知/接單流程。
-- 原網頁標示的團子為純素、優惠等內容是**參考檔的情境設定**，實際供餐與價格請由店家再確認。
-- 文字 FAQ 是規則式查詢，**不是 AI，也不是完整保留原 HTML 的 n-gram TF-IDF RAG**。
-- 僅適合測試/展示。為了防止 LINE 重新送來相同事件導致重複下單，程式有事件去重；正式產品需進一步做好資料庫交易與 webhook 重試處理。
-- LINE 訊息傳送涉及 Messaging API 額度與 LINE 官方帳號方案限制。
+LINE Developers Webhook URL：`https://你的服務.onrender.com/webhook`，Use webhook 開啟。
+可將 LINE 後台內的預設自動回覆關閉，以免干擾人工對話。
+
+在你的瀏覽器進入 `https://你的服務.onrender.com/login`，輸入 `ADMIN_PASSWORD`，登入後就能看到已透過 LINE 官方帳號傳訊的使用者。
+
+## 展示流程
+
+1. 手機 A 用私人 LINE 傳送「你好」給官方帳號。
+2. 電腦 B 開啟自製網頁 `/chat`，看到剛才的「你好」。
+3. 電腦 B 輸入「嗨！我從自製程式回覆」，按傳送。
+4. 手機 A 的 LINE 收到回覆。
+
+## 限制
+
+- LINE 平台上訊息是以**官方帳號**身分發送，不能假冒個人帳號，也不能讀取一般帳號既有好友聊天紀錄。
+- 目前只記錄 webhook 到達之後的訊息，非文字訊息只有占位標示，未提供媒體內容。
+- 僅處理一對一使用者訊息；尚未處理群組。
+- 使用 LINE Push Message API，會受帳號每月訊息額度、封鎖狀況及 LINE 規則限制。
+- Render 免費方案的磁碟非持久化；服務重啟、重新部署後 SQLite 聊天紀錄**可能消失**。這是課堂測試版，正式上線建議改用 PostgreSQL 等持久化資料庫。不要用這個版本保存重要對話。
+- `/chat` 使用簡易密碼登入以及 HTTPS cookie；適合課堂展示，正式上線仍需要更完整的管理者權限、安全監控及隱私政策。
