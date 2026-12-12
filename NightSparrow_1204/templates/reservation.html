@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#193a30">
+  <title>夜雀食堂｜LINE 訂位</title>
+  <style>
+    :root{color-scheme:light;--ink:#20352c;--muted:#738078;--paper:#fffdf7;--canvas:#f1f3eb;--line:#dce2d8;--green:#246b50;--green-dark:#194e3c;--orange:#c96d45;--pale:#eef5e9}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:var(--canvas);color:var(--ink);font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+    header{padding:18px max(20px,calc((100vw - 1060px)/2));display:flex;align-items:center;justify-content:space-between;gap:14px;background:#193a30;color:white}
+    .brand{font:500 20px Georgia,"Noto Serif TC",serif}.brand small{display:block;margin-top:5px;color:#c5d5c9;font:11px sans-serif;letter-spacing:1px}
+    .line-badge{padding:8px 11px;border:1px solid #7fa68f;border-radius:20px;color:#e3f2e8;font-size:12px}
+    main{width:min(1060px,calc(100% - 32px));margin:34px auto 60px}
+    .intro{margin-bottom:20px}.eyebrow{margin:0 0 7px;color:var(--orange);font-size:11px;letter-spacing:1.5px}
+    h1{margin:0;font:500 clamp(28px,5vw,38px)/1.2 Georgia,"Noto Serif TC",serif}
+    .intro p:last-child{max-width:620px;margin:12px 0 0;color:var(--muted);font-size:13px;line-height:1.8}
+    .layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr);gap:16px;align-items:start}
+    .card{border:1px solid var(--line);background:var(--paper);box-shadow:0 8px 25px #263a2910}
+    .card-head{padding:16px 20px;border-bottom:1px solid var(--line);font:500 17px Georgia,"Noto Serif TC",serif}
+    form{padding:20px}
+    .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    label{display:grid;gap:7px;color:#516058;font-size:12px}
+    input,select,textarea{width:100%;min-height:43px;padding:10px 11px;border:1px solid #ccd6cd;border-radius:5px;background:white;color:var(--ink);font:inherit;font-size:14px}
+    textarea{min-height:82px;resize:vertical}
+    input:focus,select:focus,textarea:focus{outline:3px solid #246b5020;border-color:var(--green)}
+    .wide{grid-column:1/-1}
+    .submit{width:100%;min-height:46px;margin-top:18px;border:0;border-radius:5px;background:var(--green);color:white;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+    .submit:hover{background:var(--green-dark)}.submit:disabled{opacity:.5;cursor:not-allowed}
+    .live-status{min-height:52px;margin:16px 20px 0;padding:12px 14px;border-left:3px solid var(--green);background:var(--pale);font-size:12px;line-height:1.7}
+    .live-status.waitlist{border-color:var(--orange);background:#fff4ed}
+    .side{padding:18px 20px}.side h2{margin:0 0 12px;font:500 16px Georgia,"Noto Serif TC",serif}
+    .side p,.side li{color:var(--muted);font-size:12px;line-height:1.8}
+    .side ul{padding-left:19px;margin:7px 0 16px}.promo{padding:13px;border:1px solid #ead3bd;background:#fff8ef;color:#86522c;font-size:12px;line-height:1.7}
+    .result{display:none;margin-top:16px;padding:18px;border:1px solid var(--line);background:white}
+    .result h2{margin:0 0 7px;font:500 18px Georgia,"Noto Serif TC",serif}.result p{margin:7px 0;color:var(--muted);font-size:12px;line-height:1.7}
+    .line-link{display:inline-flex;margin-top:10px;padding:11px 15px;border-radius:5px;background:#06c755;color:#fff;text-decoration:none;font-size:13px;font-weight:600}
+    .line-fallback{display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:center;margin-top:15px;padding:14px;border:1px solid var(--line);background:#f8faf6}
+    .line-qr{display:block;width:130px;height:130px;background:#fff}.line-fallback p{margin:0 0 8px}
+    .copy-message{padding:8px 10px;border:1px solid #b9cbbd;border-radius:4px;background:#fff;color:var(--green-dark);font:inherit;font-size:12px;cursor:pointer}
+    .confirmation-message{display:block;margin-top:8px;padding:8px;background:#fff;color:var(--ink);font-size:11px;overflow-wrap:anywhere;user-select:all}
+    .result-state{margin-top:12px;padding:10px 12px;background:var(--pale);font-size:12px;line-height:1.7}
+    .fine{margin:16px 0 0;color:var(--muted);font-size:10px;line-height:1.7}
+    @media(max-width:740px){header{padding:15px 16px}.layout{grid-template-columns:1fr}main{margin-top:26px}.side{order:2}}
+    @media(max-width:480px){.fields{grid-template-columns:1fr}.wide{grid-column:auto}form{padding:16px}.live-status{margin:14px 16px 0}}
+    @media(max-width:420px){.line-fallback{grid-template-columns:1fr}.line-qr{width:150px;height:150px}}
+  </style>
+</head>
+<body>
+{% if config.LOCAL_PREVIEW %}
+<div style="background:#fff4db;color:#493222;padding:14px;text-align:center">離線預覽 · 不連 LINE　<a href="/reservations" target="_blank">查看後台</a>　<a href="/reservation">重新填單</a></div>
+<style>#line-link,#line-fallback{display:none!important}</style>
+{% endif %}
+  <header>
+    <div class="brand">夜雀食堂<small>NIGHT SPARROW · LINE RESERVATION</small></div>
+    <span class="line-badge">LINE 官方帳號訂位</span>
+  </header>
+  <main>
+    <section class="intro">
+      <p class="eyebrow">座位預約</p>
+      <h1>留一席，等你來。</h1>
+      <p>先填寫訂位資料，再前往夜雀食堂 LINE 官方帳號送出。收到 LINE 訊息後，系統會即時確認座位或詢問候補意願，並在此頁更新結果。</p>
+    </section>
+    <div class="layout">
+      <section>
+        <div class="card">
+          <div class="card-head">訂位資料</div>
+          <div class="live-status" id="live-status" role="status" aria-live="polite">請選擇日期、人數與時間，查看即時座位狀況。</div>
+          <form id="reservation-form">
+            <div class="fields">
+              <label>姓名
+                <input name="name" maxlength="80" autocomplete="name" required>
+              </label>
+              <label>聯絡電話
+                <input name="phone" type="tel" maxlength="40" autocomplete="tel" required>
+              </label>
+              <label>LINE 顯示名稱（選填）
+                <input name="line_name" maxlength="80" autocomplete="off">
+              </label>
+              <label>用餐人數
+                <select name="party_size" id="party-size" required></select>
+              </label>
+              <label>日期
+                <input name="date" id="date" type="date" required>
+              </label>
+              <label>時間
+                <select name="time" id="time" required disabled>
+                  <option value="">先選擇日期與人數</option>
+                </select>
+              </label>
+              <label class="wide">備註（選填）
+                <textarea name="notes" maxlength="500" placeholder="例如：兒童座椅、無障礙需求"></textarea>
+              </label>
+            </div>
+            <button class="submit" id="submit" type="submit" disabled>{{ "離線模擬訂位" if config.LOCAL_PREVIEW else "前往 LINE 送出訂位" }}</button>
+            <p class="fine">訂位資料會先保留 30 分鐘等待你在 LINE 送出；逾時需重新填寫。每次訂位用餐時間為 90 分鐘，未送出 LINE 訊息前不會占用桌位。</p>
+          </form>
+        </div>
+        <section class="result" id="result" aria-live="polite">
+          <h2>訂位送出步驟</h2>
+          <p>按下方按鈕開啟 LINE，並送出已準備好的訂位確認訊息。送出後此處會自動顯示確認或候補結果。</p>
+          {% if config.LOCAL_PREVIEW %}
+          <pre id="preview-answer" style="white-space:pre-wrap"></pre>
+          <input id="command" placeholder="確認、候補、取消 或 查詢 NS-000001">
+          <button type="button" onclick="sendPreview()">模擬回覆</button>
+          <script>
+          async function sendPreview(){
+            const res=await fetch('/preview-message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:document.getElementById('command').value})});
+            document.getElementById('preview-answer').textContent=(await res.json()).reply;
+            await refreshBookingStatus();
+          }
+          </script>
+          {% endif %}
+          <a class="line-link" id="line-link" href="#" target="_blank" rel="noopener">開啟 LINE 並送出訂位</a>
+          <div class="line-fallback" id="line-fallback" hidden>
+            <img class="line-qr" id="line-qr" alt="夜雀食堂 LINE 訂位確認 QR Code">
+            <div>
+              <p>若目前用電腦或看到 LINE 下載頁，請用已安裝 LINE 的手機掃描此碼。LINE 會開啟夜雀食堂聊天並填入確認訊息，請再按「送出」。</p>
+              <button class="copy-message" id="copy-message" type="button">複製確認訊息</button>
+              <code class="confirmation-message" id="confirmation-message"></code>
+            </div>
+          </div>
+          <div class="result-state" id="result-state">尚未收到 LINE 訂位訊息，請在 30 分鐘內完成送出。</div>
+        </section>
+      </section>
+      <aside class="card side">
+        <h2>營業與桌位</h2>
+        <p id="business-status" role="status" aria-live="polite">正在讀取營業時段…</p>
+        <ul>
+          <li>午餐：11:30–14:30</li>
+          <li>晚餐：17:00–20:00</li>
+          <li>四人桌 6 張、雙人桌 6 張</li>
+          <li>每 30 分鐘開放一個訂位時段</li>
+          <li>用餐 90 分鐘；可自動搭配桌位</li>
+        </ul>
+        <div class="promo"><strong>雀酒搭餐優惠</strong><br>每日 18:00–19:30，主餐搭配雀酒享 9 折；飲品不折。優惠以實際點餐時間與店內供應為準。</div>
+        <p>時段額滿時仍可送出候補申請；若有空桌，系統會透過 LINE 通知，請在 10 分鐘內確認。</p>
+      </aside>
+    </div>
+  </main>
+  <script>
+    const form = document.getElementById("reservation-form");
+    const dateInput = document.getElementById("date");
+    const partyInput = document.getElementById("party-size");
+    const timeInput = document.getElementById("time");
+    const submitButton = document.getElementById("submit");
+    const liveStatus = document.getElementById("live-status");
+    const businessStatus = document.getElementById("business-status");
+    const result = document.getElementById("result");
+    const resultState = document.getElementById("result-state");
+    const lineLink = document.getElementById("line-link");
+    const lineFallback = document.getElementById("line-fallback");
+    const lineQr = document.getElementById("line-qr");
+    const confirmationMessage = document.getElementById("confirmation-message");
+    const copyMessageButton = document.getElementById("copy-message");
+    let activeToken = "";
+    let refreshSequence = 0;
+    let pollTimer;
+
+    function localDateValue(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    }
+
+    function setStatus(message, state = "") {
+      liveStatus.textContent = message;
+      liveStatus.className = `live-status${state ? ` ${state}` : ""}`;
+    }
+
+    for (let count = 1; count <= 36; count += 1) {
+      const option = document.createElement("option");
+      option.value = String(count);
+      option.textContent = `${count} 位`;
+      partyInput.append(option);
+    }
+    const today = new Date("{{ today }}T12:00:00");
+    dateInput.min = localDateValue(today);
+    const lastDate = new Date(today);
+    lastDate.setDate(lastDate.getDate() + 60);
+    dateInput.max = localDateValue(lastDate);
+    dateInput.value = localDateValue(today);
+
+    async function refreshSlots() {
+      const sequence = ++refreshSequence;
+      const previousTime = timeInput.value;
+      timeInput.disabled = true;
+      timeInput.replaceChildren(new Option("正在查詢可訂時段…", ""));
+      submitButton.disabled = true;
+      try {
+        const query = new URLSearchParams({ date: dateInput.value, party_size: partyInput.value });
+        const response = await fetch(`/api/reservation-slots?${query}`);
+        const data = await response.json();
+        if (sequence !== refreshSequence) return;
+        if (!response.ok) throw new Error(data.error || "無法查詢時段。");
+        businessStatus.textContent = data.business_status;
+        timeInput.replaceChildren(new Option(data.slots.length ? "請選擇時間" : "當日沒有可選時段", ""));
+        for (const slot of data.slots) {
+          const label = slot.available
+            ? `${slot.time}｜尚有座位（${slot.remaining_seats} 位）${slot.promotion ? "｜雀酒優惠" : ""}`
+            : `${slot.time}｜額滿・可候補${slot.promotion ? "｜雀酒優惠" : ""}`;
+          timeInput.append(new Option(label, slot.time));
+        }
+        timeInput.disabled = data.slots.length === 0;
+        if (previousTime && [...timeInput.options].some((option) => option.value === previousTime)) {
+          timeInput.value = previousTime;
+          submitButton.disabled = false;
+        }
+        setStatus(data.slots.length ? "時段與桌位狀況已更新；額滿時仍可登記候補。" : "目前沒有尚未開始且可接受訂位的時段。");
+      } catch (error) {
+        if (sequence === refreshSequence) setStatus(`查詢失敗：${error.message}`);
+      }
+    }
+
+    async function refreshBookingStatus() {
+      if (!activeToken) return;
+      try {
+        const response = await fetch(`/api/reservation-status/${encodeURIComponent(activeToken)}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "無法查詢訂位狀態。");
+        const labels = {
+          awaiting_waitlist: "已客滿，請在 LINE 回覆「候補」或「取消」。",
+          awaiting_duplicate: "此電話有重疊訂位，請在 LINE 回覆「確認」或「取消」。",
+          waitlist_offered: `${data.code} 已保留至 ${data.deadline?.slice(11,19)}，請在 LINE 回覆「確認」或「放棄」。`,
+          waitlist_expired: "候補保留已結束。",
+          declined: "已放棄本次申請，原訂位不受影響。",
+          awaiting_line: "待完成：請在 LINE 送出預填訊息，送出後才會占用座位。",
+          confirmed: `訂位成功 ${data.code}：${data.date} ${data.time}，${data.party_size} 位。`,
+          waitlist: `${data.code} 候補第 ${data.rank} 位：${data.date} ${data.time}，${data.party_size} 位；有空位時系統會透過 LINE 通知，請在 10 分鐘內確認。`,
+          cancelled: "此訂位已取消，如需重新預約請重新填寫。",
+          expired: "訂位連結已逾期，請重新填寫並送出 LINE 訊息。"
+        };
+        resultState.textContent = labels[data.status] || "已收到訂位狀態。";
+        lineFallback.hidden = data.status !== "awaiting_line";
+        if (data.status === "confirmed" || data.status === "waitlist") {
+          resultState.style.background = data.status === "confirmed" ? "#eef5e9" : "#fff4ed";
+        }
+        if (data.status === "expired" || data.status === "confirmed" || ["cancelled","declined","waitlist_expired"].includes(data.status)) {
+          window.clearInterval(pollTimer);
+        }
+      } catch (error) {
+        resultState.textContent = `狀態查詢失敗：${error.message}`;
+      }
+    }
+
+    dateInput.addEventListener("change", refreshSlots);
+    partyInput.addEventListener("change", refreshSlots);
+    timeInput.addEventListener("change", () => {
+      const selected = timeInput.selectedOptions[0];
+      submitButton.disabled = !timeInput.value;
+      if (selected && timeInput.value) setStatus(`已選擇 ${dateInput.value} ${timeInput.value}，${partyInput.value} 位。${selected.textContent.includes("雀酒優惠") ? "此時段適用雀酒優惠。" : ""}`, selected.textContent.includes("額滿") ? "waitlist" : "");
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      submitButton.disabled = true;
+      setStatus("正在建立 LINE 訂位連結…");
+      const data = Object.fromEntries(new FormData(form).entries());
+      try {
+        const response = await fetch("/api/reservation-intents", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data)
+        });
+        const resultData = await response.json();
+        if (!response.ok) throw new Error(resultData.error || "訂位資料無法送出。");
+        activeToken = resultData.token;
+        {% if config.LOCAL_PREVIEW %}
+        const reply = await fetch("/preview-message", {method:"POST", headers:{"Content-Type":"application/json"},body:JSON.stringify({text:"夜雀訂位確認:"+activeToken})});
+        document.getElementById("preview-answer").textContent = (await reply.json()).reply;
+        result.style.display = "block";
+        await refreshBookingStatus();
+        submitButton.disabled=false;
+        setStatus("離線預覽已處理，尚未傳送到 LINE。");
+        result.scrollIntoView();
+        return;
+        {% endif %}
+        lineLink.href = resultData.line_url;
+        lineQr.src = `/api/reservation-qr/${encodeURIComponent(activeToken)}`;
+        confirmationMessage.textContent = `夜雀訂位確認:${activeToken}`;
+        lineFallback.hidden = false;
+        result.style.display = "block";
+        resultState.textContent = "尚未收到 LINE 訂位訊息，請在 30 分鐘內完成送出。";
+        await refreshBookingStatus();
+        window.clearInterval(pollTimer);
+        pollTimer = window.setInterval(refreshBookingStatus, 5000);
+        result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        setStatus("訂位資料已準備好，請前往 LINE 送出確認訊息。");
+      } catch (error) {
+        setStatus(`無法建立訂位：${error.message}`);
+        submitButton.disabled = !timeInput.value;
+      }
+    });
+
+    copyMessageButton.addEventListener("click", async () => {
+      const message = confirmationMessage.textContent;
+      try {
+        await navigator.clipboard.writeText(message);
+        resultState.textContent = "確認訊息已複製；請貼到夜雀食堂 LINE 聊天並送出。";
+      } catch {
+        window.prompt("複製以下確認訊息，貼到夜雀食堂 LINE 聊天並送出：", message);
+      }
+    });
+
+    void refreshSlots();
+    window.setInterval(refreshSlots, 30000);
+  </script>
+</body>
+</html>

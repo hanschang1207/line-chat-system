@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>夜雀食堂｜訂位後台</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f0f3ee;color:#21352b;font-family:system-ui,"Microsoft JhengHei",sans-serif}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px max(18px,calc((100vw - 1200px)/2));background:#193a30;color:#fff}
+    header strong{font:500 19px Georgia,"Noto Serif TC",serif}nav{display:flex;gap:14px;align-items:center}a{color:inherit;text-decoration:none;font-size:12px}a:hover{text-decoration:underline}
+    main{width:min(1200px,calc(100% - 32px));margin:28px auto}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+    h1{margin:0;font:500 27px Georgia,"Noto Serif TC",serif}.status{color:#66776c;font-size:12px}.table-wrap{overflow:auto;border:1px solid #dce3db;background:#fff}
+    table{width:100%;border-collapse:collapse;min-width:920px}th,td{padding:12px 11px;border-bottom:1px solid #e8ede7;text-align:left;vertical-align:top;font-size:12px}
+    th{background:#f7f9f5;color:#607166;font-weight:600}td small{display:block;margin-top:4px;color:#758078;font-size:10px;line-height:1.5}
+    .pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#e8f4eb;color:#23613f;white-space:nowrap}.pill.waitlist{background:#fff1e6;color:#9b572e}.pill.cancelled{background:#ecefed;color:#66716a}
+    .actions{display:flex;flex-wrap:wrap;gap:5px}    .actions button{padding:6px 8px;border:1px solid #cbd6cc;border-radius:4px;background:white;color:#365445;font:inherit;font-size:11px;cursor:pointer}
+    .actions button:hover{border-color:#347958;background:#f0f8f2}.actions button.danger{color:#9e4c3b}.actions button:disabled{opacity:.5;cursor:wait}
+    .empty{padding:35px;text-align:center;color:#718077;font-size:13px}.notice{min-height:20px;margin-top:10px;color:#51665a;font-size:12px}
+    .tools{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin-bottom:16px;padding:13px;background:#fff;border:1px solid #dce3db}
+    .tools label{display:grid;gap:5px;color:#607166;font-size:11px}.tools input{min-height:34px;padding:6px 8px;border:1px solid #cbd6cc;border-radius:4px;font:inherit}
+    .tools button{min-height:34px;padding:6px 10px;border:1px solid #b9cbbd;border-radius:4px;background:#f7faf6;color:#365445;font:inherit;font-size:12px;cursor:pointer}
+    .tools button:hover{border-color:#347958}.tool-status{align-self:center;color:#66776c;font-size:12px}
+    nav form{display:inline}nav button{padding:0;border:0;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}nav input{display:none}
+    @media(max-width:620px){header{align-items:flex-start;flex-direction:column}.toolbar{align-items:flex-start;flex-direction:column}}
+    #usage{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px;margin:12px 0 22px}
+    #usage article,details{background:white;padding:15px;border:1px solid #d6e1d7;border-radius:10px;white-space:pre-line;line-height:1.8;font-size:14px}
+    #usage article.full{border-left:5px solid #ad5628;background:#fff9ed}
+    #usage b{display:block;font-size:18px}details{margin-top:18px}summary{cursor:pointer}
+  </style>
+</head>
+<body>
+  <header>
+    <strong>夜雀食堂｜訂位後台</strong>
+    <nav><a href="/reservation" target="_blank" rel="noopener">開啟訂位頁</a><a href="/chat">LINE 對話</a><form method="post" action="/logout"><input type="hidden" name="csrf" value="{{csrf|e}}"><button type="submit">登出</button></form></nav>
+  </header>
+  <main>
+    <div class="toolbar">
+      <h1>訂位管理</h1>
+      <span class="status" id="status" role="status" aria-live="polite">載入訂位資料中…</span>
+    </div>
+    {% if config.LOCAL_PREVIEW %}<p>離線預覽 · 通知均為模擬，未傳到 LINE。</p>{% endif %}
+    <div class="tools">
+      <label>查看日期<input id="day" type="date" value="{{ today }}" required></label>
+      <label for="query">以訂位編號或電話搜尋
+        <input id="query" type="search" autocomplete="off" placeholder="NS-000001 或電話">
+      </label>
+      <button id="search" type="button">搜尋</button>
+      <button id="clear-search" type="button">清除</button>
+      {% if simulation_enabled %}
+      <label for="simulated-at">模擬現在時間（台北時間）
+        <input id="simulated-at" type="datetime-local">
+      </label>
+      <button id="set-simulation" type="button">設定並執行排程</button>
+      <button id="clear-simulation" type="button">關閉模擬時間</button>
+      <span class="tool-status" id="simulation-status" role="status" aria-live="polite"></span>
+      {% endif %}
+    </div>
+    <div id="job-result" role="status"></div>
+    <strong>各時段已使用桌數</strong> · 含保留中桌位，候補按申請時段計算
+    <section id="usage"></section>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>日期與時間</th><th>顧客聯絡</th><th>人數／桌位</th><th>備註</th><th>狀態</th><th>管理</th></tr></thead>
+        <tbody id="reservations"><tr><td class="empty" colspan="6">載入中…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="notice" id="notice" aria-live="polite"></p>
+    <details><summary>最近 40 筆推播紀錄（所有日期）</summary><div id="deliveries"></div></details>
+  </main>
+  <script>
+    const csrf = {{csrf|tojson}};
+    const tbody = document.getElementById("reservations");
+    const status = document.getElementById("status");
+    const notice = document.getElementById("notice");
+    const queryInput = document.getElementById("query");
+    const statusLabels = {
+      confirmed: "已確認",
+      waitlist: "候補排隊中",
+      waitlist_offered: "候補保留中（待確認）",
+      waitlist_expired: "候補逾時",
+      cancelled: "已取消"
+    };
+
+    function cellText(text, detail = "") {
+      const cell = document.createElement("td");
+      cell.textContent = text;
+      if (detail) {
+        const small = document.createElement("small");
+        small.textContent = detail;
+        cell.append(small);
+      }
+      return cell;
+    }
+
+    const day = document.getElementById("day");
+    day.onchange=()=>{queryInput.value="";loadReservations()};
+    let sequence=0;
+    async function loadReservations() {
+      const version=++sequence;
+      try {
+        const query = queryInput.value.trim();
+        const url="/api/reservations?date="+encodeURIComponent(day.value);
+        const [response,log,search]=await Promise.all([fetch(url),fetch("/api/deliveries"),query?fetch(url+"&query="+encodeURIComponent(query)):null]);
+        if(!response.ok || !log.ok || (search&&!search.ok))throw Error("請重新登入後台");
+        const all=await response.json(), rows=search?await search.json():all, history=await log.json();
+        if(version!==sequence)return;
+        const usage=document.getElementById("usage");
+        usage.replaceChildren();
+        for(const t of ["11:30","12:00","12:30","13:00","17:00","17:30","18:00","18:30"]){
+          const stamp=day.value+"T"+t;
+          const seated=all.filter(r=>["confirmed","waitlist_offered"].includes(r.status)&&r.starts_at.slice(0,16)<=stamp&&r.ends_at.slice(0,16)>stamp);
+          const waiting=all.filter(r=>r.status==="waitlist"&&r.starts_at.slice(0,16)===stamp);
+          const counts=[2,4].map(n=>new Set(seated.flatMap(r=>r.table_ids).filter(id=>id.startsWith(n+"-"))).size);
+          const card=document.createElement("article"),title=document.createElement("b");
+          title.textContent=t;card.append(title);
+          if(counts.includes(6))card.className="full";
+          card.append(`2 人桌 ${counts[0]}/6　4 人桌 ${counts[1]}/6`);
+          for(const r of seated.filter(r=>r.status==="waitlist_offered"))card.append("\n"+r.table_ids.join("、")+" 保留給 "+r.customer_name+" 至 "+r.waitlist_offer_expires_at.slice(11,19));
+          for(const r of waiting.sort((a,b)=>a.rank-b.rank))card.append(`\n${r.table_queue} 人桌候補第 ${r.rank} 位 · ${r.customer_name}`);
+          usage.append(card);
+        }
+        document.getElementById("deliveries").textContent=history.map(r=>r.at.slice(0,19)+" "+(r.sent?"成功":"失敗")+" "+r.body).join("\n\n")||"尚無通知";
+        tbody.replaceChildren();
+        if (!rows.length) {
+          const row = document.createElement("tr");
+          const empty = document.createElement("td");
+          empty.className = "empty";
+          empty.colSpan = 6;
+          empty.textContent = "目前還沒有訂位資料。";
+          row.append(empty);
+          tbody.append(row);
+        }
+        for (const booking of rows) {
+          const row = document.createElement("tr");
+          const date = booking.starts_at.slice(0, 10);
+          const time = booking.starts_at.slice(11, 16);
+          row.append(cellText(`${date} ${time}`, `訂位編號 NS-${String(booking.id).padStart(6, "0")}`));
+          row.append(cellText(booking.customer_name, `電話：${booking.phone}${booking.line_name ? `｜LINE：${booking.line_name}` : ""}`));
+          row.append(cellText(`${booking.party_size} 位`, booking.table_ids.length ? `桌位：${booking.table_ids.join("、")}` : "尚未分配桌位"));
+          row.append(cellText(booking.notes || "—"));
+          const stateCell = document.createElement("td");
+          const pill = document.createElement("span");
+          pill.className = `pill${booking.status.startsWith("waitlist") ? " waitlist" : booking.status === "cancelled" ? " cancelled" : ""}`;
+          pill.textContent = statusLabels[booking.status] || booking.status;
+          if(booking.rank) pill.textContent+=" · 第 "+booking.rank+" 位";
+          if(booking.waitlist_offer_expires_at) pill.textContent+=" 至 "+booking.waitlist_offer_expires_at.slice(11,19);
+          stateCell.append(pill);
+          row.append(stateCell);
+          const actionCell = document.createElement("td");
+          const actions = document.createElement("div");
+          actions.className = "actions";
+          for (const [nextState, label] of [["cancelled", "取消"]]) {
+            if (booking.status === nextState || booking.status === "waitlist_expired") continue;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = label;
+            if (nextState === "cancelled") button.classList.add("danger");
+            button.addEventListener("click", () => updateStatus(booking.id, nextState, button));
+            actions.append(button);
+          }
+          actionCell.append(actions);
+          row.append(actionCell);
+          tbody.append(row);
+        }
+        status.textContent = `共 ${rows.length} 筆訂位 · 每 15 秒更新`;
+      } catch (error) {
+        status.textContent = `讀取失敗：${error.message}`;
+      }
+
+    }
+      document.getElementById("search").addEventListener("click", loadReservations);
+      document.getElementById("clear-search").addEventListener("click", () => {
+        queryInput.value = "";
+        void loadReservations();
+      });
+      queryInput.addEventListener("keydown", event => {
+        if (event.key === "Enter") void loadReservations();
+      });
+
+    async function updateStatus(id, nextState, button) {
+      button.disabled = true;
+      notice.textContent = "正在更新訂位狀態…";
+      try {
+        const response = await fetch(`/api/reservations/${id}/status`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+          body: JSON.stringify({ status: nextState })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "更新失敗。");
+        notice.textContent = data.notification_sent === false
+          ? "訂位狀態已更新，但 LINE 通知傳送失敗；請確認 Messaging API 設定。"
+          : data.notification_sent === true
+            ? "訂位狀態已更新，並已透過 LINE 通知顧客。"
+            : "訂位狀態已更新。";
+        await loadReservations();
+      } catch (error) {
+        notice.textContent = `更新失敗：${error.message}`;
+        button.disabled = false;
+      }
+    }
+
+    void loadReservations();
+    window.setInterval(loadReservations, 15000);
+
+    {% if simulation_enabled %}
+    const simulationInput = document.getElementById("simulated-at");
+    const simulationStatus = document.getElementById("simulation-status");
+
+    async function loadSimulationTime() {
+      const response = await fetch("/api/simulation-time");
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "無法讀取模擬時間。");
+      simulationInput.value = data.simulated ? data.simulated.slice(0, 16) : "";
+      simulationStatus.textContent = `系統時間：${data.now}${data.simulated ? "（模擬中）" : "（實際時間）"}`;
+    }
+
+    async function updateSimulationTime(simulatedAt) {
+      const response = await fetch("/api/simulation-time", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        body: JSON.stringify({ simulated_at: simulatedAt })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "模擬時間更新失敗。");
+      await loadSimulationTime();
+      if(data.simulated) day.value=data.simulated.slice(0,10);
+      document.getElementById("job-result").textContent = `本次提醒成功 ${data.reminders.filter(r=>r.sent).length}/${data.reminders.length}，遞補通知成功 ${data.waitlist_notifications.filter(r=>r.sent).length}/${data.waitlist_notifications.length}，逾時 ${data.expired_waitlist_offers.length} 筆。`;
+      await loadReservations();
+    }
+
+    document.getElementById("set-simulation").addEventListener("click", async () => {
+      if (!simulationInput.value) {
+        simulationStatus.textContent = "請先選擇模擬日期與時間。";
+        return;
+      }
+      try {
+        await updateSimulationTime(`${simulationInput.value}:00+08:00`);
+      } catch (error) {
+        simulationStatus.textContent = `操作失敗：${error.message}`;
+      }
+    });
+    document.getElementById("clear-simulation").addEventListener("click", async () => {
+      try {
+        await updateSimulationTime(null);
+        await loadSimulationTime();
+      } catch (error) {
+        simulationStatus.textContent = `操作失敗：${error.message}`;
+      }
+    });
+    void loadSimulationTime().catch(error => {
+      simulationStatus.textContent = `讀取失敗：${error.message}`;
+    });
+    {% endif %}
+  </script>
+</body>
+</html>
