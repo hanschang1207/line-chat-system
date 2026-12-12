@@ -707,7 +707,8 @@ def process_line_message(conn, line_user_id, content):
                 f'{booking["starts_at"][11:16]}｜{booking["party_size"]} 位｜'
                 f'{labels.get(booking["status"], booking["status"])}'
             )
-        lines.append('取消請傳送「取消 NS-000001」。')
+            if booking['status'] in ('confirmed', 'waitlist', 'waitlist_offered'):
+                lines.append(f'取消請傳送「取消 {booking_code(booking["id"])}」。')
         return '\n'.join(lines), []
 
     return None, []

@@ -1,0 +1,29 @@
+test_1500_closed (test_reservation_routes.ReservationRouteTests.test_1500_closed) ... ok
+test_booking_webhook_confirmation_status_and_admin_cancel (test_reservation_routes.ReservationRouteTests.test_booking_webhook_confirmation_status_and_admin_cancel) ... ok
+test_closed_hours_are_rejected_by_server (test_reservation_routes.ReservationRouteTests.test_closed_hours_are_rejected_by_server) ... ok
+test_invalid_queries_separately (test_reservation_routes.ReservationRouteTests.test_invalid_queries_separately) ... ok
+test_line_duplicate_confirmation_query_and_cancel (test_reservation_routes.ReservationRouteTests.test_line_duplicate_confirmation_query_and_cancel) ... ok
+test_query_cancellation_hints (test_reservation_routes.ReservationRouteTests.test_query_cancellation_hints) ... ok
+test_simulated_clock_sends_due_reminder_once (test_reservation_routes.ReservationRouteTests.test_simulated_clock_sends_due_reminder_once) ... ok
+test_time_simulation_is_protected_and_runs_due_jobs (test_reservation_routes.ReservationRouteTests.test_time_simulation_is_protected_and_runs_due_jobs) ... ok
+test_webhook_event_is_processed_only_once (test_reservation_routes.ReservationRouteTests.test_webhook_event_is_processed_only_once) ... ok
+test_auto_allocation_uses_minimum_tables_and_prevents_overbooking (test_reservation_service.ReservationServiceTests.test_auto_allocation_uses_minimum_tables_and_prevents_overbooking) ... ok
+test_cancel_invalidates_reminder_before_claim (test_reservation_service.ReservationServiceTests.test_cancel_invalidates_reminder_before_claim) ... ok
+test_distinct_slot_queues_and_restart (test_reservation_service.ReservationServiceTests.test_distinct_slot_queues_and_restart) ... ok
+test_duplicate_confirmation_and_hash_lookups_are_scoped (test_reservation_service.ReservationServiceTests.test_duplicate_confirmation_and_hash_lookups_are_scoped) ... ok
+test_duplicate_confirmation_expires_after_ten_minutes (test_reservation_service.ReservationServiceTests.test_duplicate_confirmation_expires_after_ten_minutes) ... ok
+test_heap_across_restart (test_reservation_service.ReservationServiceTests.test_heap_across_restart) ... ok
+test_invalid_contact_types_return_validation_errors (test_reservation_service.ReservationServiceTests.test_invalid_contact_types_return_validation_errors) ... ok
+test_inventory_and_waitlist_at_full_capacity (test_reservation_service.ReservationServiceTests.test_inventory_and_waitlist_at_full_capacity) ... ok
+test_line_confirmation_is_idempotent (test_reservation_service.ReservationServiceTests.test_line_confirmation_is_idempotent) ... ok
+test_operating_windows_and_final_slots (test_reservation_service.ReservationServiceTests.test_operating_windows_and_final_slots) ... ok
+test_overlap_boundary_and_decline (test_reservation_service.ReservationServiceTests.test_overlap_boundary_and_decline) ... ok
+test_promotion_uses_exact_half_hour_boundary (test_reservation_service.ReservationServiceTests.test_promotion_uses_exact_half_hour_boundary) ... ok
+test_queue_consent (test_reservation_service.ReservationServiceTests.test_queue_consent) ... ok
+test_waitlist_confirmation_claims_reserved_tables_and_adds_reminder (test_reservation_service.ReservationServiceTests.test_waitlist_confirmation_claims_reserved_tables_and_adds_reminder) ... ok
+test_waitlist_is_fifo_and_offer_expiry_promotes_next_guest (test_reservation_service.ReservationServiceTests.test_waitlist_is_fifo_and_offer_expiry_promotes_next_guest) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.123s
+
+OK

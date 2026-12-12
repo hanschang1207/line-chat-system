@@ -1,0 +1,11 @@
+.env
+*.sqlite3
+.venv/
+__pycache__/
+.pytest_cache/
+
+*.sqlite3-*
+*.pyc
+.env.*
+!.env.example
+.vs/
